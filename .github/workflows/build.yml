@@ -163,6 +163,15 @@ jobs:
         run: |
           set -euxo pipefail
           cd source
+          # LineageOS 19.1's qcom sepolicy SEPolicy.mk adds some directories
+          # more than once (the board platform dir and legacy/vendor/common);
+          # checkpolicy rejects the duplicate hal_display_color_default type.
+          # Deduplicate the policy directory lists after all includes.
+          for f in device/qcom/sepolicy-legacy-um/SEPolicy.mk device/qcom/sepolicy/SEPolicy.mk; do
+            [ -f "$f" ] || continue
+            printf '\nBOARD_VENDOR_SEPOLICY_DIRS := $(sort $(BOARD_VENDOR_SEPOLICY_DIRS))\n' >> "$f"
+            printf 'BOARD_SEPOLICY_DIRS := $(sort $(BOARD_SEPOLICY_DIRS))\n' >> "$f"
+          done
           export LC_ALL=C
           export ANDROID_BUILD_TOP="$PWD"
           export TOP="$PWD"
