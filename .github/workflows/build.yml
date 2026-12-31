@@ -1,0 +1,211 @@
+name: Build LineageOS 19.1 arm64 vendor (j2y18lte, 64-bit Mi8917 blobs)
+
+# Android 12 (LineageOS 19.1) arm64 vendor image for the Galaxy J2 Pro 2018
+# (SM-J250F/G, j2y18lte).  Device tree is based on the Xiaomi Mi8937/mithorium
+# arm64 common tree and uses the 64-bit MSI8917 vendor blobs from Mi8917; the
+# kernel is the J2 3.18.140 arm64 Pryo tree.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: los19-arm64-vendor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      USE_CCACHE: "1"
+      CCACHE_DIR: /home/runner/.ccache
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 2G
+
+    steps:
+      - name: Checkout port
+        uses: actions/checkout@v4
+
+      - name: Reclaim disk space
+        run: |
+          set -euxo pipefail
+          df -h / | tail -1
+          sudo rm -rf /usr/local/lib/android \
+                      /usr/share/dotnet \
+                      /opt/hostedtoolcache \
+                      /usr/local/.ghcup \
+                      /usr/local/share/powershell \
+                      /opt/az /opt/microsoft /opt/google /opt/pipx \
+                      /usr/share/swift \
+                      /usr/local/lib/node_modules \
+                      /opt/Google \
+                      /usr/lib/firefox /usr/lib/firefox-* \
+                      /usr/lib/jvm /usr/lib/mono /usr/lib/debug \
+                      /usr/share/doc /usr/share/man /usr/share/info \
+                      /var/lib/docker /var/lib/containerd \
+                      /usr/local/aws-cli /usr/local/aws-sam-cli 2>/dev/null || true
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+          sudo docker image prune -a -f 2>/dev/null || true
+          df -h / | tail -1
+
+      - name: Install build dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
+            libelf-dev liblz4-tool libsdl1.2-dev libssl-dev libxml2 libxml2-utils \
+            lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev zstd \
+            python3 python-is-python3
+          git lfs install --skip-repo
+          mkdir -p "$HOME/bin"
+          curl -fsSL -o "$HOME/bin/repo" https://storage.googleapis.com/git-repo-downloads/repo
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          free -g | head -2
+
+      - name: repo init (shallow)
+        run: |
+          set -euxo pipefail
+          mkdir -p source && cd source
+          repo init -u https://github.com/LineageOS/android.git -b lineage-19.1 \
+            --depth=1 --git-lfs
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/local_manifest.xml" .repo/local_manifests/
+
+      - name: repo sync in size-bounded chunks
+        run: |
+          set -euxo pipefail
+          cd source
+          : > sync.log
+          repo manifest -o /tmp/manifest.xml
+          python3 - <<'PY' > /tmp/chunks.txt
+          import xml.etree.ElementTree as ET
+          root = ET.parse('/tmp/manifest.xml').getroot()
+          # AOSP-toplevel projects (toolchain/pgo-profiles, device/common,
+          # trusty/, kernel/prebuilts/...) are written by `repo manifest -o`
+          # without a path attribute because their path equals their name; the
+          # first version of this filter dropped them, and the build then died
+          # on toolchain/pgo-profiles/sampling/afdo_profiles.mk.
+          paths = [p.get('path') or p.get('name') for p in root.findall('project')]
+          paths = sorted({p for p in paths if p})
+          if 'toolchain/pgo-profiles' not in paths:
+              raise SystemExit('manifest is missing toolchain/pgo-profiles')
+          # Core build first, so a broken manifest fails early; the big optional
+          # trees last.
+          order = ('build/', 'bionic/', 'art/', 'libcore/', 'external/',
+                   'frameworks/', 'system/', 'packages/', 'hardware/',
+                   'vendor/', 'device/', 'prebuilts/', 'kernel/', 'tools/',
+                   'test/', 'cts/')
+          def rank(p):
+              for i, pre in enumerate(order):
+                  if p.startswith(pre):
+                      return i
+              return len(order)
+          paths.sort(key=lambda p: (rank(p), p))
+          CHUNK = 50
+          for i in range(0, len(paths), CHUNK):
+              print(' '.join(paths[i:i + CHUNK]))
+          PY
+          mapfile -t CHUNKS < /tmp/chunks.txt
+          total=${#CHUNKS[@]}
+          echo "syncing $total chunks"
+          for i in "${!CHUNKS[@]}"; do
+            read -r -a paths <<< "${CHUNKS[$i]}"
+            echo "### chunk $((i + 1))/$total: ${#paths[@]} projects"
+            ok=0
+            for attempt in 1 2 3; do
+              if repo sync -c -j6 --no-tags --no-clone-bundle --force-sync \
+                   "${paths[@]}" >> sync.log 2>&1; then
+                ok=1
+                break
+              fi
+              echo "chunk $((i + 1)) attempt $attempt failed" >> sync.log
+              sleep 10
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "chunk $((i + 1)) failed:"
+              tail -120 sync.log
+              exit 1
+            fi
+            # The work trees are checked out now; the object stores are only
+            # needed by repo, which never runs again in this job.  Dropping
+            # them after every chunk keeps the peak near one source tree
+            # instead of objects + trees.
+            find .repo/project-objects -type d -name objects -prune \
+              -exec rm -rf {} + 2>/dev/null || true
+            df -h / | tail -1
+          done
+          echo "=== sync complete"
+          du -sh .repo . 2>/dev/null || true
+          for f in build/make/core/main.mk build/soong/Android.bp \
+                   bionic/libc/Android.bp frameworks/base/Android.bp \
+                   system/core/init/Android.bp; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+
+      - name: Check the device and vendor trees
+        run: |
+          set -euxo pipefail
+          cd source
+          test -f device/samsung/j2y18lte/BoardConfig.mk
+          test -f device/xiaomi/mithorium-common/BoardConfigCommon.mk
+          test -f vendor/xiaomi/Mi8917/Mi8917-vendor.mk
+          test -f vendor/xiaomi/mithorium-common/mithorium-common-vendor.mk
+          test -f kernel/samsung/msm8917/arch/arm64/configs/j2y18lte_defconfig
+          ls -l device/samsung/j2y18lte vendor/xiaomi | head
+
+      - name: Configure and build vendorimage
+        run: |
+          set -euxo pipefail
+          cd source
+          export LC_ALL=C
+          export ANDROID_BUILD_TOP="$PWD"
+          export TOP="$PWD"
+          export OUT_DIR=out
+          set +u
+          source build/envsetup.sh
+          lunch lineage_j2y18lte-userdebug
+          set -u
+          echo "TARGET_PRODUCT=${TARGET_PRODUCT:-}"
+          # zram for the Soong analysis on the 16 GB runner
+          if sudo modprobe zram num_devices=1 2>/dev/null || [ -b /dev/zram0 ]; then
+            if [ -b /dev/zram0 ]; then
+              sudo sh -c 'echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true'
+              sudo sh -c 'echo 16G > /sys/block/zram0/disksize' 2>/dev/null || true
+              sudo mkswap /dev/zram0 2>/dev/null || true
+              sudo swapon /dev/zram0 2>/dev/null || true
+            fi
+          fi
+          free -m || true
+          m vendorimage -j4 2>&1 | tee build.log
+
+      - name: Collect output
+        if: always()
+        run: |
+          set -euxo pipefail
+          cd source
+          rm -rf "$GITHUB_WORKSPACE/artifacts"
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          for f in build.log; do
+            [ -f "$f" ] && tail -c 4000000 "$f" > "$GITHUB_WORKSPACE/artifacts/$f" || true
+          done
+          for f in out/target/product/j2y18lte/vendor.img out/target/product/j2y18lte/vendor.img.map; do
+            [ -f "$f" ] || continue
+            ln "$f" "$GITHUB_WORKSPACE/artifacts/$(basename "$f")" 2>/dev/null || cp "$f" "$GITHUB_WORKSPACE/artifacts/"
+          done
+          ls -lh "$GITHUB_WORKSPACE/artifacts" || true
+          df -h / | tail -1 || true
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: los19-arm64-vendor
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14

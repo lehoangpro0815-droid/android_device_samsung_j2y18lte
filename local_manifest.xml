@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+
+  <!-- Galaxy J2 Pro arm64 Android 12 vendor port:
+       Xiaomi Mi8937/mithorium arm64 common tree + 64-bit Mi8917 vendor blobs -->
+
+  <project path="device/samsung/j2y18lte"
+           name="lehoangpro0815-droid/android_device_samsung_j2y18lte"
+           remote="github"
+           revision="lineage-19.1"
+           clone-depth="1" />
+
+  <project path="device/xiaomi/mithorium-common"
+           name="LineageOS/android_device_xiaomi_mithorium-common"
+           remote="github"
+           revision="lineage-19.1"
+           clone-depth="1" />
+
+  <project path="vendor/xiaomi/Mi8917"
+           name="TheMuppets/proprietary_vendor_xiaomi_Mi8917"
+           remote="github"
+           revision="lineage-19.1"
+           clone-depth="1" />
+
+  <project path="vendor/xiaomi/mithorium-common"
+           name="TheMuppets/proprietary_vendor_xiaomi_mithorium-common"
+           remote="github"
+           revision="lineage-19.1"
+           clone-depth="1" />
+
+  <project path="kernel/samsung/msm8917"
+           name="lehoangpro0815-droid/Pryo"
+           remote="github"
+           revision="pryo"
+           clone-depth="1" />
+
+</manifest>

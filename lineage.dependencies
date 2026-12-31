@@ -1,0 +1,10 @@
+[
+  {
+    "repository": "android_device_xiaomi_mithorium-common",
+    "target_path": "device/xiaomi/mithorium-common"
+  },
+  {
+    "repository": "android_kernel_samsung_msm8917",
+    "target_path": "kernel/samsung/msm8917"
+  }
+]
