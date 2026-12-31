@@ -180,7 +180,7 @@ jobs:
           from pathlib import Path
           p = Path('device/qcom/sepolicy-legacy-um/SEPolicy.mk')
           lines = p.read_text().splitlines()
-          lines = [l for l in lines if l.strip() not in ('$(SEPOLICY_PATH) \\', '$(SEPOLICY_PATH)/legacy/vendor/common')]
+          lines = [l for l in lines if l.strip() != '$(SEPOLICY_PATH) \\']
           p.write_text('\n'.join(lines) + '\n')
           PY2
           export LC_ALL=C
@@ -192,6 +192,14 @@ jobs:
           lunch lineage_j2y18lte-userdebug
           set -u
           echo "TARGET_PRODUCT=${TARGET_PRODUCT:-}"
+          # Diagnostic: find the duplicate policy source of hal_display_color.
+          set +u
+          SDIRS=$(get_build_var BOARD_VENDOR_SEPOLICY_DIRS 2>/dev/null || true)
+          echo "=== BOARD_VENDOR_SEPOLICY_DIRS: $SDIRS"
+          for d in $SDIRS; do
+            find "$d" -name 'hal_display_color.te' -print 2>/dev/null
+          done
+          set -u
           # zram for the Soong analysis on the 16 GB runner
           if sudo modprobe zram num_devices=1 2>/dev/null || [ -b /dev/zram0 ]; then
             if [ -b /dev/zram0 ]; then
