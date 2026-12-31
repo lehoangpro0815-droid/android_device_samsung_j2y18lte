@@ -172,6 +172,17 @@ jobs:
             printf '\nBOARD_VENDOR_SEPOLICY_DIRS := $(sort $(BOARD_VENDOR_SEPOLICY_DIRS))\n' >> "$f"
             printf 'BOARD_SEPOLICY_DIRS := $(sort $(BOARD_SEPOLICY_DIRS))\n' >> "$f"
           done
+          # The msm8937 block adds the whole SEPOLICY_PATH root *and* its
+          # subdirectories; the sepolicy collector recurses, so every common
+          # file would be compiled twice.  Drop the root entry and keep the
+          # explicit subdirectories.
+          python3 - <<'PY2'
+          from pathlib import Path
+          p = Path('device/qcom/sepolicy-legacy-um/SEPolicy.mk')
+          lines = p.read_text().splitlines()
+          lines = [l for l in lines if l.strip() != '$(SEPOLICY_PATH) \\']
+          p.write_text('\n'.join(lines) + '\n')
+          PY2
           export LC_ALL=C
           export ANDROID_BUILD_TOP="$PWD"
           export TOP="$PWD"
