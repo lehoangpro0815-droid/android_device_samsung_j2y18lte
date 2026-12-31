@@ -180,7 +180,7 @@ jobs:
           from pathlib import Path
           p = Path('device/qcom/sepolicy-legacy-um/SEPolicy.mk')
           lines = p.read_text().splitlines()
-          lines = [l for l in lines if l.strip() != '$(SEPOLICY_PATH) \\']
+          lines = [l for l in lines if l.strip() not in ('$(SEPOLICY_PATH) \\', '$(SEPOLICY_PATH)/legacy/vendor/common')]
           p.write_text('\n'.join(lines) + '\n')
           PY2
           export LC_ALL=C
