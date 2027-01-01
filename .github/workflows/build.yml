@@ -183,45 +183,6 @@ jobs:
           lines = [l for l in lines if l.strip() != '$(SEPOLICY_PATH) \\']
           p.write_text('\n'.join(lines) + '\n')
           PY2
-          printf '\nBOARD_VENDOR_SEPOLICY_DIRS += device/lineage/sepolicy/common/vendor\n' >> device/qcom/sepolicy-legacy-um/SEPolicy.mk
-          # device/lineage/sepolicy/qcom/system also defines
-          # hal_display_color_default while the qcom legacy policy declares the
-          # full domain; drop the duplicate one-line declaration.
-          # The Lineage qcom/system policy also redeclares hwservice/domain
-          # types that already exist in the qcom legacy policy.  Remove every
-          # Lineage type line whose type is already defined by qcom legacy so
-          # checkpolicy does not abort on the duplicates.
-          python3 - <<'PY3'
-          from pathlib import Path
-          import re
-          legacy = set()
-          for f in Path('device/qcom/sepolicy-legacy-um').rglob('*.te'):
-              for line in f.read_text(errors='ignore').splitlines():
-                  m = re.match(r'\s*type\s+([A-Za-z0-9_]+)', line)
-                  if m:
-                      legacy.add(m.group(1))
-          seen = set(legacy)
-          for sub in ('qcom/system', 'qcom/dynamic', 'qcom/vendor', 'qcom/private',
-                      'common/vendor', 'common/system', 'common/public', 'common/private'):
-              root = Path('device/lineage/sepolicy') / sub
-              if not root.exists():
-                  continue
-              for f in sorted(root.rglob('*.te')):
-                  lines = f.read_text(errors='ignore').splitlines()
-                  keep = []
-                  changed = False
-                  for line in lines:
-                      m = re.match(r'\s*type\s+([A-Za-z0-9_]+)', line)
-                      if m:
-                          name = m.group(1)
-                          if name in seen:
-                              changed = True
-                              continue
-                          seen.add(name)
-                      keep.append(line)
-                  if changed:
-                      f.write_text('\n'.join(keep) + '\n')
-          PY3
           # The AOSP build signs kernel modules with a restricted Perl @INC
           # that has no Getopt::Std; J2 does not need signed modules.
           kcfg=kernel/samsung/msm8917/arch/arm64/configs/j2y18lte_defconfig
