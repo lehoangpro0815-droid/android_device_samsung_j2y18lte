@@ -7,10 +7,11 @@
 DEVICE_PATH := device/samsung/j2y18lte
 
 # Inherit from common mithorium-common
+# Vendor image is built from source; do not use prebuilt vendor sepolicy.
+TARGET_USES_PREBUILT_VENDOR_SEPOLICY := false
+
 include device/xiaomi/mithorium-common/BoardConfigCommon.mk
 
-# The vendor image is built from source, not a prebuilt vendor sepolicy.
-TARGET_USES_PREBUILT_VENDOR_SEPOLICY := false
 
 # Asserts
 TARGET_OTA_ASSERT_DEVICE := j2y18lte,j2y18ltekx,SM-J250F,SM-J250G
