@@ -25,8 +25,8 @@ your data first.
 1. Boot the phone into TWRP (3.7.x, twrp-11 tree).
    Alternatively, flash `repartition.zip` (or the combined
    `repartition-vendor.zip`) from the GitHub release in TWRP.  The flashable
-   zips include a static ARM GPT editor (`gpt_vendor`), so they do not need
-   `sgdisk`; TWRP only needs `e2fsck` and `resize2fs`.
+   zips include static ARM `gpt_vendor`, `e2fsck` and `resize2fs`, so TWRP
+   does not need any partition or filesystem tools installed.
 2. From the PC:
    ```sh
    ADB_SERIAL=<serial> ./scripts/make_vendor_partition.sh
