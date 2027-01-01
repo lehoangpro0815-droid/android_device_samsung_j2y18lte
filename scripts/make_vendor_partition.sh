@@ -5,7 +5,7 @@
 #
 # Layout (512-byte sectors, disk has 30777344 sectors, last usable 30777310):
 #   userdata  p48: 8036352 .. 28678143  (~9.84 GiB, stock is .. 30777303)
-#   vendor    p49: 28678144 .. 30775262 (~1 GiB)
+#   vendor    p49: 28678144 .. 29726719 (512 MiB)
 #
 # Requirements: TWRP with e2fsck, resize2fs and sgdisk; /data is unmounted by
 # the script. The GPT is backed up to the host first. This is destructive:
@@ -28,7 +28,7 @@ FS_BLOCKS=2560000            # 2,560,000 * 4096 = 9.77 GiB, fits new userdata
 UDATA_START=8036352
 UDATA_END=28678143
 VENDOR_START=28678144
-VENDOR_END=30775262
+VENDOR_END=29726719
 TAIL_SKIP=30777311
 TAIL_COUNT=33
 

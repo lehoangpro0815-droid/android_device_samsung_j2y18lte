@@ -28,7 +28,7 @@ your data first.
    ADB_SERIAL=<serial> ./scripts/make_vendor_partition.sh
    ```
    The script backs up the GPT to `gpt-backup/`, shrinks the userdata ext4 to
-   9.77 GiB, rewrites GPT with p48 userdata + p49 vendor (1 GiB), then reboots
+   9.77 GiB, rewrites GPT with p48 userdata + p49 vendor (512 MiB), then reboots
    to recovery.
 3. TWRP must know about the new vendor partition. Apply the TWRP patch:
    ```sh
