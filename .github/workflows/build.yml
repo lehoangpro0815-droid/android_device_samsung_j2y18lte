@@ -200,20 +200,24 @@ jobs:
                   m = re.match(r'\s*type\s+([A-Za-z0-9_]+)', line)
                   if m:
                       legacy.add(m.group(1))
+          seen = set(legacy)
           for sub in ('qcom/system', 'qcom/dynamic', 'qcom/vendor', 'qcom/private',
                       'common/vendor', 'common/system', 'common/public', 'common/private'):
               root = Path('device/lineage/sepolicy') / sub
               if not root.exists():
                   continue
-              for f in root.rglob('*.te'):
+              for f in sorted(root.rglob('*.te')):
                   lines = f.read_text(errors='ignore').splitlines()
                   keep = []
                   changed = False
                   for line in lines:
                       m = re.match(r'\s*type\s+([A-Za-z0-9_]+)', line)
-                      if m and m.group(1) in legacy:
-                          changed = True
-                          continue
+                      if m:
+                          name = m.group(1)
+                          if name in seen:
+                              changed = True
+                              continue
+                          seen.add(name)
                       keep.append(line)
                   if changed:
                       f.write_text('\n'.join(keep) + '\n')
