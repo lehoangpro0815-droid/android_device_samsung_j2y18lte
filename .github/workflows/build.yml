@@ -183,6 +183,13 @@ jobs:
           lines = [l for l in lines if l.strip() != '$(SEPOLICY_PATH) \\']
           p.write_text('\n'.join(lines) + '\n')
           PY2
+          # device/lineage/sepolicy/qcom/system also defines
+          # hal_display_color_default while the qcom legacy policy declares the
+          # full domain; drop the duplicate one-line declaration.
+          f=device/lineage/sepolicy/qcom/system/hal_lineage_livedisplay_qti.te
+          if [ -f "$f" ]; then
+            sed -i '/^type hal_display_color_default, domain;$/d' "$f"
+          fi
           export LC_ALL=C
           export ANDROID_BUILD_TOP="$PWD"
           export TOP="$PWD"
