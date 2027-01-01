@@ -23,6 +23,8 @@ by shrinking userdata (p48). This is destructive: back up EFS, boot, system and
 your data first.
 
 1. Boot the phone into TWRP (3.7.x, twrp-11 tree).
+   Alternatively, flash `repartition.zip` from the GitHub release in TWRP
+   (same destructive p48+p49 layout; it needs `sgdisk` in TWRP).
 2. From the PC:
    ```sh
    ADB_SERIAL=<serial> ./scripts/make_vendor_partition.sh
