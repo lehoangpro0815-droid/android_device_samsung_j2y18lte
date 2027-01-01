@@ -1,0 +1,25 @@
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index 42def32..cbb914f 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -55,6 +55,7 @@ BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
+ 
+ # Workaround for error copying vendor files to recovery ramdisk
+ BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
++BOARD_VENDORIMAGE_PARTITION_SIZE := 536870912
+ TARGET_COPY_OUT_VENDOR := vendor
+ 
+ # Recovery
+diff --git a/recovery/root/etc/recovery.fstab b/recovery/root/etc/recovery.fstab
+index cca7b66..b88005a 100644
+--- a/recovery/root/etc/recovery.fstab
++++ b/recovery/root/etc/recovery.fstab
+@@ -5,6 +5,8 @@
+ /efs             ext4  /dev/block/bootdevice/by-name/efs      flags=backup=1;display="SEC EFS"
+ /system_root     ext4  /dev/block/bootdevice/by-name/system   flags=backup=1;wipeingui;display="System"
+ /boot            emmc  /dev/block/bootdevice/by-name/boot     flags=backup=1;flashimg;display="Boot"
++/vendor          ext4  /dev/block/bootdevice/by-name/vendor   flags=backup=1;display="Vendor"
++/vendor_image    emmc  /dev/block/bootdevice/by-name/vendor   flags=backup=0;flashimg;display="Vendor Image"
+ /recovery        emmc  /dev/block/bootdevice/by-name/recovery flags=backup=1;flashimg;display="Recovery"
+ /system_image    emmc  /dev/block/bootdevice/by-name/system   flags=backup=0;flashimg;display="System Image"
+ 
