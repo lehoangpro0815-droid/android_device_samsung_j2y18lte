@@ -245,13 +245,21 @@ jobs:
           if sudo modprobe zram num_devices=1 2>/dev/null || [ -b /dev/zram0 ]; then
             if [ -b /dev/zram0 ]; then
               sudo sh -c 'echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true'
-              sudo sh -c 'echo 16G > /sys/block/zram0/disksize' 2>/dev/null || true
+              sudo sh -c 'echo 24G > /sys/block/zram0/disksize' 2>/dev/null || true
               sudo mkswap /dev/zram0 2>/dev/null || true
               sudo swapon /dev/zram0 2>/dev/null || true
             fi
           fi
           free -m || true
-          m vendorimage -j4 2>&1 | tee build.log
+          touch build.log
+          for attempt in 1 2; do
+            if m vendorimage -j2 2>&1 | tee -a build.log; then
+              exit 0
+            fi
+            echo "m attempt $attempt failed; retrying"
+            sleep 5
+          done
+          exit 1
 
       - name: Collect output
         if: always()
