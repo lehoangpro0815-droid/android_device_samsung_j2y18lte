@@ -183,6 +183,7 @@ jobs:
           lines = [l for l in lines if l.strip() != '$(SEPOLICY_PATH) \\']
           p.write_text('\n'.join(lines) + '\n')
           PY2
+          printf '\nBOARD_VENDOR_SEPOLICY_DIRS += device/lineage/sepolicy/common/vendor\n' >> device/qcom/sepolicy-legacy-um/SEPolicy.mk
           # device/lineage/sepolicy/qcom/system also defines
           # hal_display_color_default while the qcom legacy policy declares the
           # full domain; drop the duplicate one-line declaration.
@@ -199,8 +200,9 @@ jobs:
                   m = re.match(r'\s*type\s+([A-Za-z0-9_]+)', line)
                   if m:
                       legacy.add(m.group(1))
-          for sub in ('system', 'dynamic', 'vendor', 'private'):
-              root = Path('device/lineage/sepolicy/qcom') / sub
+          for sub in ('qcom/system', 'qcom/dynamic', 'qcom/vendor', 'qcom/private',
+                      'common/vendor', 'common/system', 'common/public', 'common/private'):
+              root = Path('device/lineage/sepolicy') / sub
               if not root.exists():
                   continue
               for f in root.rglob('*.te'):
@@ -216,6 +218,12 @@ jobs:
                   if changed:
                       f.write_text('\n'.join(keep) + '\n')
           PY3
+          # The AOSP build signs kernel modules with a restricted Perl @INC
+          # that has no Getopt::Std; J2 does not need signed modules.
+          kcfg=kernel/samsung/msm8917/arch/arm64/configs/j2y18lte_defconfig
+          if [ -f "$kcfg" ]; then
+            sed -i 's/^CONFIG_MODULE_SIG=y/# CONFIG_MODULE_SIG is not set/; s/^CONFIG_MODULE_SIG_FORCE=y/# CONFIG_MODULE_SIG_FORCE is not set/; s/^CONFIG_MODULE_SIG_SHA512=y/# CONFIG_MODULE_SIG_SHA512 is not set/' "$kcfg"
+          fi
           export LC_ALL=C
           export ANDROID_BUILD_TOP="$PWD"
           export TOP="$PWD"
