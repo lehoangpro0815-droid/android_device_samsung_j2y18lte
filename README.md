@@ -32,8 +32,8 @@ your data first.
    to recovery.
 3. TWRP must know about the new vendor partition. Apply the TWRP patch:
    ```sh
-   cd device/samsung/j2y18lte   # twrp-11 branch
-   git apply 0001-j2y18lte-add-vendor-partition.patch
+   cd device/samsung/j2y18lte   # msm8917-dev ... twrp-11 branch
+   git apply <this-repo>/twrp/0001-j2y18lte-add-vendor-partition.patch
    ```
    and rebuild/install TWRP. The patch adds `/vendor` and `/vendor_image` to
    `recovery/root/etc/recovery.fstab` and the vendor partition size to
